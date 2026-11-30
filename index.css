@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --warna-utama: #ffc20e;     /* kuning industrial */
+  --warna-sekunder: #1a1a1a;  /* hitam */
+  --warna-aksen: #4b4b4b;     /* abu tua */
+  --latar: #f4f4f2;
+  --kartu: #ffffff;
+  --garis: #dcdcd6;
+  --redup: #666660;
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--latar);
+  color: var(--warna-sekunder);
+  font-family: Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, .judul { font-family: 'Barlow Condensed', Impact, sans-serif; letter-spacing: 0.01em; }
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border-2 border-sekunder bg-utama px-4 py-2 text-sm font-semibold text-sekunder transition
+           hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sekunder
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-garis { @apply bg-transparent hover:bg-black/5; }
+  .btn-ok { @apply bg-sekunder text-utama; }
+  .field {
+    @apply w-full rounded-md border-2 border-garis bg-white px-3 py-2 text-base text-sekunder
+           focus:border-sekunder focus:outline-none;
+  }
+  .kartu { @apply rounded-lg border border-garis bg-kartu p-4; }
+  .label { @apply mb-1 block text-sm font-semibold; }
+  .chip {
+    @apply rounded-full border-2 border-garis bg-white px-3 py-1 text-sm font-medium
+           aria-pressed:border-sekunder aria-pressed:bg-sekunder aria-pressed:text-utama;
+  }
+}
