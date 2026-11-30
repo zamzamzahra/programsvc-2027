@@ -4,8 +4,9 @@ Portal Divisi Service PT United Tractors Tbk. "Connected People, Stronger Servic
 
 ## 1. Siapkan Supabase
 1. Buat project di supabase.com.
-2. Buka **SQL Editor > New query**, jalankan `supabase/01_schema.sql`, lalu `supabase/02_data_contoh.sql`.
-   File kedua berisi data dummy (15 karyawan, program, check-in 4 minggu, ucapan contoh).
+2. Buka **SQL Editor > New query**, jalankan berurutan (satu per satu):
+   `supabase/01_schema.sql`, `02_data_contoh.sql`, `03_fitur_lanjutan.sql`, `04_data_contoh_lanjutan.sql`.
+   File 02 dan 04 berisi data dummy (karyawan, check-in, cerita, pensiunan, ide). Semua aman dijalankan ulang.
 3. Realtime: tidak perlu mengaktifkan replikasi tabel. Aplikasi memakai Realtime **Broadcast** (aktif secara default).
 
 ## 2. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY
@@ -43,3 +44,13 @@ Buka dua browser berbeda (mis. Budi dan Siti), kirim ucapan dari Siti ke Budi, d
 - `supabase/01_schema.sql` tabel, RLS, fungsi RPC. `supabase/02_data_contoh.sql` data dummy.
 - `src/pages` Login, Program, Ucapan, Profil, Admin. `src/context` Auth dan Inbox (realtime + auto-refresh 15 detik).
 - `src/lib/programs.js` katalog 19 program dan daftar departemen. Warna ada di `src/index.css` (`--warna-utama`, `--warna-sekunder`, `--warna-aksen`).
+
+## Fitur
+- **Beranda:** sapaan, program harian otomatis sesuai hari (Senin SEGER, Selasa WISLA, Rabu SHABUGI, Kamis SERGAB, Jumat CERMAT), highlight bulan ini, ulang tahun bulan ini, jalan pintas ke Ide & Feedback.
+- **Galeri Cerita:** semua program bisa dipilih, foto opsional (diperkecil di browser), like dan komentar, tampil tanggal dibagikan.
+- **Ulang Tahun:** daftar otomatis bulan ini, 4 template kartu bertema kuning-hitam-abu, pratinjau, kirim ke kotak masuk penerima.
+- **Perpisahan Pensiun:** profil singkat dan pesan/kesan rekan kerja. Admin dapat menambah profil pensiunan.
+- **Ide & Feedback Anonim:** identitas pengirim tidak disimpan; pengirim memantau status lewat kode.
+- **Dashboard Admin:** partisipasi departemen program daily per minggu, nama peserta per program, ide masuk (ubah status), unduh CSV pilihan.
+
+Foto cerita disimpan sebagai teks kecil di database (cukup untuk prototipe). Untuk produksi, pindahkan ke Supabase Storage.
