@@ -3,7 +3,8 @@ import { useAuth } from '../context/Auth.jsx';
 import { rpc, isSesiHabis } from '../lib/api.js';
 import { DEPARTEMEN, PROGRAM_HARIAN } from '../lib/programs.js';
 import { buatCSV, unduhCSV } from '../lib/csv.js';
-import { ddmm, tambahHari } from '../lib/util.js';
+import { ddmm, tambahHari, tglSaja } from '../lib/util.js';
+import { PROGRAMS } from '../lib/programs.js';
 
 const DATASET = [
   {
@@ -27,6 +28,14 @@ const DATASET = [
     kolom: [['departemen', 'Departemen'], ['jumlah_karyawan', 'Jumlah karyawan'], ['jumlah_pendaftaran', 'Jumlah pendaftaran program']],
   },
   {
+    id: 'peserta_nama', judul: 'Daftar nama peserta per program',
+    kolom: [['program', 'Program'], ['kategori', 'Kategori'], ['nama', 'Nama karyawan'], ['departemen', 'Departemen']],
+  },
+  {
+    id: 'ide', judul: 'Ide & Feedback masuk (anonim)',
+    kolom: [['kode', 'Kode'], ['tanggal', 'Tanggal'], ['status', 'Status'], ['isi', 'Isi']],
+  },
+  {
     id: 'kpi', judul: 'Ringkasan (KPI)',
     kolom: [['indikator', 'Indikator'], ['nilai', 'Nilai']],
   },
@@ -36,6 +45,12 @@ export default function Admin() {
   const { token, sesiHabis } = useAuth();
   const [n, setN] = useState(8);
   const [d, setD] = useState(null);
+  const [peserta, setPeserta] = useState([]);
+  const [ide, setIde] = useState([]);
+  const [sub, setSub] = useState('partisipasi');
+  const [progPilih, setProgPilih] = useState('seger');
+  const [cariNama, setCariNama] = useState('');
+  const [statusF, setStatusF] = useState('');
   const [err, setErr] = useState('');
   const [metrik, setMetrik] = useState('program');
   const [mingguDetail, setMingguDetail] = useState('');
@@ -44,7 +59,13 @@ export default function Admin() {
   const muat = useCallback(async () => {
     setErr('');
     try {
-      const r = await rpc('admin_data', { p_token: token, p_minggu: n });
+      const [r, ps, id] = await Promise.all([
+        rpc('admin_data', { p_token: token, p_minggu: n }),
+        rpc('admin_peserta', { p_token: token }),
+        rpc('admin_ide_list', { p_token: token }),
+      ]);
+      setPeserta(ps || []);
+      setIde(id || []);
       setD(r);
       setMingguDetail((m) => (r.minggu.includes(m) ? m : r.minggu[r.minggu.length - 1]));
     } catch (e) { if (isSesiHabis(e)) sesiHabis(); else setErr(e.message); }
@@ -80,6 +101,8 @@ export default function Admin() {
       rincian_program: d.rincian_program.map((r) => ({ minggu_mulai: r.minggu, departemen: r.departemen, program: r.program, total_checkin: r.total_checkin, karyawan_aktif: r.karyawan_aktif }))
         .sort((a, b) => a.minggu_mulai.localeCompare(b.minggu_mulai) || a.departemen.localeCompare(b.departemen)),
       peserta_program: d.peserta_program,
+      peserta_nama: peserta.map((x) => ({ program: x.program, kategori: x.kategori, nama: x.nama, departemen: x.departemen })),
+      ide: ide.map((x) => ({ kode: x.kode, tanggal: String(x.created_at).slice(0, 10), status: x.status, isi: x.isi })),
       peserta_departemen: DEPARTEMEN.map((dep) => d.peserta_departemen.find((x) => x.departemen === dep) || { departemen: dep, jumlah_karyawan: 0, jumlah_pendaftaran: 0 }),
       kpi: [
         { indikator: 'Total karyawan terdaftar', nilai: d.kpi.total_karyawan },
@@ -89,7 +112,13 @@ export default function Admin() {
         { indikator: 'Total ucapan ulang tahun', nilai: d.kpi.total_ucapan },
       ],
     };
-  }, [d, T]);
+  }, [d, T, peserta, ide]);
+
+  const ubahStatus = async (kode, status) => {
+    setIde((a) => a.map((x) => (x.kode === kode ? { ...x, status } : x)));
+    try { await rpc('admin_ide_status', { p_token: token, p_kode: kode, p_status: status }); }
+    catch (e) { if (isSesiHabis(e)) sesiHabis(); else { setErr(e.message); muat(); } }
+  };
 
   /* ---- Ekspor CSV ---- */
   const aktif = DATASET.filter((s) => pilih[s.id].on && pilih[s.id].kolom.size > 0);
@@ -132,6 +161,13 @@ export default function Admin() {
         ].map(([l, v]) => <div key={l} className="kartu"><p className="judul text-4xl font-bold">{v}</p><p className="text-xs text-redup">{l}</p></div>)}
       </div>
 
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Bagian dashboard">
+        {[['partisipasi', 'Partisipasi Daily'], ['peserta', 'Nama Peserta'], ['ide', `Ide & Feedback (${ide.length})`], ['unduh', 'Unduh CSV']].map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={sub === k} className="chip" aria-pressed={sub === k} onClick={() => setSub(k)}>{l}</button>
+        ))}
+      </div>
+
+      {sub === 'partisipasi' && (<>
       {/* Rekap mingguan */}
       <div className="kartu">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -210,7 +246,86 @@ export default function Admin() {
         </div>
       </div>
 
-      {/* Ekspor CSV */}
+      <div className="kartu">
+        <h3 className="mb-1 text-2xl font-bold uppercase">Partisipasi minggu ini</h3>
+        <p className="mb-2 text-sm text-redup">Karyawan aktif = yang check-in minimal satu program harian pada minggu {ddmm(d.minggu[d.minggu.length - 1])}.</p>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[420px] border-collapse text-sm">
+            <thead><tr><th className="p-2 text-left">Departemen</th><th className="p-2 text-right">Karyawan</th><th className="p-2 text-right">Aktif</th><th className="p-2 text-left">Partisipasi</th></tr></thead>
+            <tbody>
+              {DEPARTEMEN.map((dep) => {
+                const tot = (d.peserta_departemen.find((x) => x.departemen === dep) || {}).jumlah_karyawan || 0;
+                const akt = T.sel(d.minggu[d.minggu.length - 1], dep).karyawan_aktif;
+                const pct = tot ? Math.round((akt / tot) * 100) : 0;
+                return (
+                  <tr key={dep} className="border-t border-garis">
+                    <th scope="row" className="p-2 text-left font-semibold">{dep}</th>
+                    <td className="p-2 text-right tabular-nums">{tot}</td>
+                    <td className="p-2 text-right tabular-nums">{akt}</td>
+                    <td className="p-2"><span className="inline-block h-3 rounded bg-utama" style={{ width: `${Math.max(pct, 2)}%`, maxWidth: '70%' }} /> <span className="tabular-nums">{pct}%</span></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      </>)}
+
+      {sub === 'peserta' && (() => {
+        const prog = PROGRAMS.find((x) => x.id === progPilih);
+        const baris = peserta.filter((x) => x.program_id === progPilih && (x.nama + ' ' + x.departemen).toLowerCase().includes(cariNama.trim().toLowerCase()));
+        const total = peserta.filter((x) => x.program_id === progPilih).length;
+        return (
+          <div className="kartu">
+            <h3 className="mb-2 text-2xl font-bold uppercase">Nama karyawan yang mengikuti program</h3>
+            <div className="mb-3 flex flex-wrap gap-2">
+              <select className="field w-auto" value={progPilih} onChange={(e) => setProgPilih(e.target.value)} aria-label="Pilih program">
+                {PROGRAMS.map((x) => <option key={x.id} value={x.id}>{x.nama} ({d.peserta_program.find((y) => y.program_id === x.id)?.jumlah_peserta ?? 0})</option>)}
+              </select>
+              <input className="field max-w-xs" placeholder="Cari nama atau departemen" value={cariNama} onChange={(e) => setCariNama(e.target.value)} aria-label="Cari" />
+            </div>
+            <p className="mb-2 text-sm text-redup">{prog?.nama}: {total} peserta terdaftar{baris.length !== total ? `, ${baris.length} cocok dengan pencarian` : ''}.</p>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[320px] border-collapse text-sm">
+                <thead><tr><th className="p-2 text-left">#</th><th className="p-2 text-left">Nama</th><th className="p-2 text-left">Departemen</th></tr></thead>
+                <tbody>
+                  {baris.map((x, i) => <tr key={x.nama + i} className="border-t border-garis"><td className="p-2 tabular-nums">{i + 1}</td><td className="p-2 font-semibold">{x.nama}</td><td className="p-2">{x.departemen}</td></tr>)}
+                  {!baris.length && <tr><td colSpan="3" className="p-3 text-redup">Belum ada peserta.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
+
+      {sub === 'ide' && (
+        <div className="kartu">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-2xl font-bold uppercase">Ide &amp; Feedback masuk</h3>
+            <select className="field w-auto py-1 text-sm" value={statusF} onChange={(e) => setStatusF(e.target.value)} aria-label="Filter status">
+              <option value="">Semua status</option>
+              {['Baru', 'Dibaca', 'Ditindaklanjuti', 'Selesai'].map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </div>
+          <ul className="space-y-2">
+            {ide.filter((x) => !statusF || x.status === statusF).map((x) => (
+              <li key={x.kode} className="rounded-md border-2 border-garis p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span><b className="tracking-wider">{x.kode}</b> <span className="text-xs text-redup">· {tglSaja(x.created_at)}</span></span>
+                  <select className="field w-auto py-1 text-sm" value={x.status} onChange={(e) => ubahStatus(x.kode, e.target.value)} aria-label={`Status ${x.kode}`}>
+                    {['Baru', 'Dibaca', 'Ditindaklanjuti', 'Selesai'].map((s) => <option key={s}>{s}</option>)}
+                  </select>
+                </div>
+                <p className="mt-1 whitespace-pre-wrap break-words">{x.isi}</p>
+              </li>
+            ))}
+            {!ide.length && <li className="text-redup">Belum ada ide masuk.</li>}
+          </ul>
+        </div>
+      )}
+
+      {sub === 'unduh' && (
       <div className="kartu">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -248,6 +363,7 @@ export default function Admin() {
           Unduh CSV ({aktif.length} data dipilih)
         </button>
       </div>
+      )}
     </section>
   );
 }

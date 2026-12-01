@@ -45,3 +45,14 @@ export function waktuRelatif(iso) {
 
 export const inisial = (nama = '') =>
   nama.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0].toUpperCase()).join('');
+
+/** Tanggal + jam dalam WIB, mis. "1 Desember 2026, 09.15". */
+export function tglWaktuID(iso) {
+  const d = new Date(iso);
+  const t = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+  const j = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta', hour12: false });
+  return `${t}, ${j.replace(':', '.')} WIB`;
+}
+export function tglSaja(iso) {
+  return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+}
