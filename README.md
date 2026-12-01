@@ -5,7 +5,7 @@ Portal Divisi Service PT United Tractors Tbk. "Connected People, Stronger Servic
 ## 1. Siapkan Supabase
 1. Buat project di supabase.com.
 2. Buka **SQL Editor > New query**, jalankan berurutan (satu per satu):
-   `supabase/01_schema.sql`, `02_data_contoh.sql`, `03_fitur_lanjutan.sql`, `04_data_contoh_lanjutan.sql`.
+   `supabase/01_schema.sql`, `02_data_contoh.sql`, `03_fitur_lanjutan.sql`, `04_data_contoh_lanjutan.sql`, `05_jadwal_dan_impor.sql`, `06_data_contoh_jadwal.sql`.
    File 02 dan 04 berisi data dummy (karyawan, check-in, cerita, pensiunan, ide). Semua aman dijalankan ulang.
 3. Realtime: tidak perlu mengaktifkan replikasi tabel. Aplikasi memakai Realtime **Broadcast** (aktif secara default).
 
@@ -54,3 +54,8 @@ Buka dua browser berbeda (mis. Budi dan Siti), kirim ucapan dari Siti ke Budi, d
 - **Dashboard Admin:** partisipasi departemen program daily per minggu, nama peserta per program, ide masuk (ubah status), unduh CSV pilihan.
 
 Foto cerita disimpan sebagai teks kecil di database (cukup untuk prototipe). Untuk produksi, pindahkan ke Supabase Storage.
+
+## Jadwal Event dan Data Karyawan (Dashboard Admin)
+- **Jadwal Event:** tiap program non-Daily dapat memiliki banyak tanggal. Tambah, ubah, hapus dari Dashboard Admin > Jadwal Event. Tanggal tampil di Beranda (event berikutnya, event bulan ini), kartu Program, dan halaman Jadwal. Program Daily otomatis Senin sampai Jumat.
+- **Data Karyawan:** unggah CSV (kolom `nama, departemen, tanggal_lahir, is_admin`; tanggal YYYY-MM-DD atau DD/MM/YYYY; pemisah koma atau titik koma). Ada pratinjau dan validasi, mode lewati/perbarui, daftar karyawan, hapus, dan tombol "Hapus semua data contoh".
+- Urutan aman saat go-live: impor karyawan asli (termasuk admin asli), keluar, masuk sebagai admin asli, lalu hapus data contoh.
