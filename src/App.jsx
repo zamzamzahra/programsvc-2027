@@ -11,6 +11,7 @@ import UlangTahun from './pages/UlangTahun.jsx';
 import Pensiun from './pages/Pensiun.jsx';
 import Ide from './pages/Ide.jsx';
 import Lainnya from './pages/Lainnya.jsx';
+import Jadwal from './pages/Jadwal.jsx';
 import Ucapan from './pages/Ucapan.jsx';
 import Profil from './pages/Profil.jsx';
 import Admin from './pages/Admin.jsx';
@@ -23,8 +24,8 @@ const TAB = [
   { id: 'lainnya', label: 'Lainnya', ikon: '☰' },
 ];
 // Halaman di bawah menu "Lainnya" (menu Lainnya tetap menyala saat halaman ini dibuka)
-const HALAMAN = { beranda: Beranda, program: Program, cerita: Cerita, ucapan: Ucapan, lainnya: Lainnya, ulangtahun: UlangTahun, pensiun: Pensiun, ide: Ide, profil: Profil, admin: Admin };
-const DI_LAINNYA = ['ulangtahun', 'pensiun', 'ide', 'profil', 'admin'];
+const HALAMAN = { beranda: Beranda, program: Program, cerita: Cerita, ucapan: Ucapan, lainnya: Lainnya, jadwal: Jadwal, ulangtahun: UlangTahun, pensiun: Pensiun, ide: Ide, profil: Profil, admin: Admin };
+const DI_LAINNYA = ['jadwal', 'ulangtahun', 'pensiun', 'ide', 'profil', 'admin'];
 
 function useHash() {
   const [h, setH] = useState(() => location.hash.slice(1));
