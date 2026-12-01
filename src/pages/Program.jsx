@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../context/Auth.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { rpc, isSesiHabis } from '../lib/api.js';
 import { KATEGORI, PROGRAMS } from '../lib/programs.js';
+import { selisihHari, tglPendek } from '../lib/util.js';
 
 export default function Program() {
   const { token, me, refresh, sesiHabis } = useAuth();
@@ -10,6 +11,15 @@ export default function Program() {
   const [kat, setKat] = useState('Semua');
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState('');
+  const [jadwal, setJadwal] = useState({});
+
+  useEffect(() => {
+    rpc('jadwal_list', { p_token: token }).then((d) => {
+      const m = {};
+      (d || []).filter((j) => selisihHari(j.tanggal) >= 0).forEach((j) => { (m[j.program_id] = m[j.program_id] || []).push(j.tanggal); });
+      setJadwal(m);
+    }).catch(() => {});
+  }, [token]);
 
   const ikut = new Set(me.program_ids);
   const cek = new Set(me.checkin_hari_ini);
@@ -49,6 +59,9 @@ export default function Program() {
               {p.ext && <p className="text-sm font-medium text-aksen">{p.ext}</p>}
               <p className="mt-1 text-sm font-medium">🕐 {p.waktu}</p>
               <p className="mt-2 flex-1 text-sm text-redup">{p.desk}</p>
+              {p.kat !== 'Daily' && (
+                <p className="mt-2 text-sm">📅 {jadwal[p.id]?.length ? <>Jadwal berikutnya: <b>{tglPendek(jadwal[p.id][0])}</b>{jadwal[p.id].length > 1 ? <span className="text-redup"> (+{jadwal[p.id].length - 1} tanggal lagi)</span> : ''}</> : <span className="text-redup">Tanggal belum dijadwalkan</span>}</p>
+              )}
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" className={`btn flex-1 ${sudah ? 'btn-ok' : ''}`} aria-pressed={sudah} disabled={busy === p.id}
                   onClick={() => jalan(p.id, () => rpc('toggle_ikut', { p_token: token, p_program: p.id }), sudah ? `Pendaftaran ${p.nama} dibatalkan` : `Kamu terdaftar di ${p.nama}`)}>

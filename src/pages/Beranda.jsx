@@ -3,7 +3,8 @@ import { useAuth } from '../context/Auth.jsx';
 import { useInbox } from '../context/Inbox.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { rpc, isSesiHabis } from '../lib/api.js';
-import { BULAN_SAMBUNG_RASA, NAMA_BULAN, NAMA_HARI, programBerikutnya, programHariIni, sapaan, sekarangWIB } from '../lib/hari.js';
+import { labelHitung, selisihHari, tglHari } from '../lib/util.js';
+import { NAMA_BULAN, NAMA_HARI, programBerikutnya, programHariIni, sapaan, sekarangWIB } from '../lib/hari.js';
 
 export default function Beranda() {
   const { token, me, refresh, sesiHabis } = useAuth();
@@ -11,6 +12,7 @@ export default function Beranda() {
   const toast = useToast();
   const [ultah, setUltah] = useState([]);
   const [info, setInfo] = useState(null);
+  const [jadwal, setJadwal] = useState([]);
   const [busy, setBusy] = useState('');
   const now = sekarangWIB();
   const hariIni = programHariIni(now.hari);
@@ -19,8 +21,8 @@ export default function Beranda() {
   const sudah = me.checkin_hari_ini.includes(hariIni?.id);
 
   useEffect(() => {
-    Promise.all([rpc('ulang_tahun_bulan', { p_token: token }), rpc('beranda_data', { p_token: token })])
-      .then(([u, b]) => { setUltah(u || []); setInfo(b); })
+    Promise.all([rpc('ulang_tahun_bulan', { p_token: token }), rpc('beranda_data', { p_token: token }), rpc('jadwal_list', { p_token: token })])
+      .then(([u, b, j]) => { setUltah(u || []); setInfo(b); setJadwal(j || []); })
       .catch((e) => { if (isSesiHabis(e)) sesiHabis(); });
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -31,7 +33,8 @@ export default function Beranda() {
     finally { setBusy(''); }
   };
 
-  const sambungRasa = BULAN_SAMBUNG_RASA.includes(now.bulan);
+  const mendatang = jadwal.filter((j) => selisihHari(j.tanggal) >= 0).slice(0, 3);
+  const bulanIni = jadwal.filter((j) => Number(String(j.tanggal).slice(5, 7)) === now.bulan && Number(String(j.tanggal).slice(0, 4)) === now.tahun);
   const yangHariIni = ultah.filter((u) => u.hari_ini);
 
   return (
@@ -78,12 +81,31 @@ export default function Beranda() {
         </article>
       </div>
 
+      <div className="kartu">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 className="text-2xl font-bold uppercase">Event berikutnya</h3>
+          <a href="#jadwal" className="text-sm font-semibold underline">Lihat jadwal</a>
+        </div>
+        {mendatang.length ? (
+          <ul className="space-y-2">
+            {mendatang.map((j) => (
+              <li key={j.id} className="flex items-center justify-between gap-2 rounded-md border-2 border-garis px-3 py-2 text-sm">
+                <span className="min-w-0"><b>{j.program}</b><br /><span className="text-redup">{tglHari(j.tanggal)}</span></span>
+                <span className="shrink-0 rounded bg-utama px-2 py-0.5 text-xs font-semibold">{labelHitung(j.tanggal)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-redup">Belum ada event mendatang. Tim harmonisasi akan memperbarui jadwalnya.</p>}
+      </div>
+
       <div>
         <h3 className="mb-2 text-2xl font-bold uppercase">Highlight {NAMA_BULAN[now.bulan - 1]}</h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className={`kartu ${sambungRasa ? 'border-2 border-sekunder bg-utama' : ''}`}>
-            <p className="font-semibold">Sambung Rasa</p>
-            <p className="text-sm">{sambungRasa ? `Dilaksanakan bulan ini (${NAMA_BULAN[now.bulan - 1]}). Siapkan dirimu!` : 'Tidak ada di bulan ini. Jadwal: Maret, Juli, September, Desember.'}</p>
+          <div className={`kartu ${bulanIni.length ? 'border-2 border-sekunder bg-utama' : ''}`}>
+            <p className="font-semibold">Event bulan ini</p>
+            {bulanIni.length ? (
+              <ul className="mt-1 space-y-0.5 text-sm">{bulanIni.slice(0, 3).map((j) => <li key={j.id}><b>{j.program}</b> · {Number(String(j.tanggal).slice(8, 10))} {NAMA_BULAN[now.bulan - 1]}</li>)}</ul>
+            ) : <p className="text-sm">Belum ada event terjadwal bulan ini.</p>}
           </div>
           <div className="kartu"><p className="judul text-4xl font-bold">{ultah.length}</p><p className="text-sm text-redup">Rekan berulang tahun bulan ini</p></div>
           <div className="kartu"><p className="judul text-4xl font-bold">{info ? info.cerita_bulan_ini : '·'}</p><p className="text-sm text-redup">Cerita dibagikan bulan ini</p></div>

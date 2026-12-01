@@ -1,6 +1,7 @@
 import { useAuth } from '../context/Auth.jsx';
 
 const MENU = [
+  { id: 'jadwal', ikon: '📅', judul: 'Jadwal Event', ket: 'Tanggal pelaksanaan semua program sepanjang tahun' },
   { id: 'ulangtahun', ikon: '🎂', judul: 'Ulang Tahun', ket: 'Rekan yang berulang tahun bulan ini dan kartu ucapan' },
   { id: 'pensiun', ikon: '🎖️', judul: 'Perpisahan Pensiun', ket: 'Kenang-kenangan, pesan, dan kesan untuk rekan pensiun' },
   { id: 'ide', ikon: '💡', judul: 'Ide & Feedback', ket: 'Sampaikan masukan secara anonim' },
@@ -9,7 +10,7 @@ const MENU = [
 
 export default function Lainnya() {
   const { me } = useAuth();
-  const items = me.is_admin ? [...MENU, { id: 'admin', ikon: '📊', judul: 'Dashboard Admin', ket: 'Partisipasi, peserta, ide masuk, dan unduh CSV' }] : MENU;
+  const items = me.is_admin ? [...MENU, { id: 'admin', ikon: '📊', judul: 'Dashboard Admin', ket: 'Partisipasi, peserta, ide, jadwal event, data karyawan, dan CSV' }] : MENU;
   return (
     <section>
       <h2 className="mb-3 text-3xl font-bold uppercase">Menu Lainnya</h2>

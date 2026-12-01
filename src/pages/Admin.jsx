@@ -5,6 +5,8 @@ import { DEPARTEMEN, PROGRAM_HARIAN } from '../lib/programs.js';
 import { buatCSV, unduhCSV } from '../lib/csv.js';
 import { ddmm, tambahHari, tglSaja } from '../lib/util.js';
 import { PROGRAMS } from '../lib/programs.js';
+import AdminJadwal from '../components/AdminJadwal.jsx';
+import AdminKaryawan from '../components/AdminKaryawan.jsx';
 
 const DATASET = [
   {
@@ -162,7 +164,7 @@ export default function Admin() {
       </div>
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Bagian dashboard">
-        {[['partisipasi', 'Partisipasi Daily'], ['peserta', 'Nama Peserta'], ['ide', `Ide & Feedback (${ide.length})`], ['unduh', 'Unduh CSV']].map(([k, l]) => (
+        {[['partisipasi', 'Partisipasi Daily'], ['peserta', 'Nama Peserta'], ['ide', `Ide & Feedback (${ide.length})`], ['jadwal', 'Jadwal Event'], ['karyawan', 'Data Karyawan'], ['unduh', 'Unduh CSV']].map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={sub === k} className="chip" aria-pressed={sub === k} onClick={() => setSub(k)}>{l}</button>
         ))}
       </div>
@@ -271,6 +273,9 @@ export default function Admin() {
         </div>
       </div>
       </>)}
+
+      {sub === 'jadwal' && <AdminJadwal />}
+      {sub === 'karyawan' && <AdminKaryawan />}
 
       {sub === 'peserta' && (() => {
         const prog = PROGRAMS.find((x) => x.id === progPilih);

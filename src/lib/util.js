@@ -56,3 +56,25 @@ export function tglWaktuID(iso) {
 export function tglSaja(iso) {
   return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
 }
+
+/** Tanggal hari ini (WIB) dalam format YYYY-MM-DD. */
+export const hariIniISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+
+/** "2026-12-15" -> "Selasa, 15 Desember 2026" (tanggal saja, tanpa pergeseran zona waktu). */
+export function tglHari(iso) {
+  return new Date(String(iso).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+export function tglPendek(iso) {
+  return new Date(String(iso).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+/** Selisih hari dari hari ini (WIB): 0 = hari ini, negatif = sudah lewat. */
+export function selisihHari(iso) {
+  return Math.round((Date.parse(String(iso).slice(0, 10) + 'T00:00:00Z') - Date.parse(hariIniISO() + 'T00:00:00Z')) / 86400000);
+}
+export function labelHitung(iso) {
+  const s = selisihHari(iso);
+  if (s === 0) return 'Hari ini';
+  if (s === 1) return 'Besok';
+  if (s > 1) return `${s} hari lagi`;
+  return 'Sudah lewat';
+}

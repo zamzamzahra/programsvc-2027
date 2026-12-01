@@ -3,8 +3,6 @@ import { BY_ID } from './programs.js';
 export const NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 export const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 export const PROGRAM_HARI = { 1: 'seger', 2: 'wisla', 3: 'shabugi', 4: 'sergab', 5: 'cermat' };
-/** Bulan pelaksanaan Sambung Rasa (sesuai jadwal program). */
-export const BULAN_SAMBUNG_RASA = [3, 7, 9, 12];
 
 /** Waktu sekarang di zona WIB (Asia/Jakarta), terlepas dari zona perangkat. */
 export function sekarangWIB() {
