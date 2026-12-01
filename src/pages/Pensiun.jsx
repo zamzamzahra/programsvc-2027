@@ -5,8 +5,9 @@ import { rpc, isSesiHabis } from '../lib/api.js';
 import { DEPARTEMEN } from '../lib/programs.js';
 import { inisial, tglSaja } from '../lib/util.js';
 
-function Kenangan({ n, token, onUbah, onError }) {
+function Kenangan({ n, token, admin, onUbah, onError }) {
   const [isi, setIsi] = useState('');
+  const [yakin, setYakin] = useState(false);
   const [busy, setBusy] = useState(false);
   const kirim = async (e) => {
     e.preventDefault();
@@ -26,6 +27,14 @@ function Kenangan({ n, token, onUbah, onError }) {
           <p className="text-sm text-redup">{n.masa_kerja ? `Masa kerja ${n.masa_kerja} · ` : ''}{sudah ? 'Pensiun' : 'Akan pensiun'} {tglSaja(n.tanggal_pensiun)}</p>
         </div>
       </div>
+      {admin && (
+        <p className={`mt-3 rounded-md p-2 text-xs ${n.tampil ? 'bg-utama/40' : 'bg-black/5 text-redup'}`}>
+          {n.tampil ? 'Sedang tampil ke karyawan.' : 'Belum/tidak tampil ke karyawan.'} Jendela tampil: {tglSaja(n.tampil_mulai)} sampai {tglSaja(n.tampil_selesai)} (H-30 sampai H+30).{' '}
+          {yakin
+            ? <button type="button" className="font-semibold text-red-700 underline" onClick={async () => { try { await rpc('admin_pensiun_hapus', { p_token: token, p_id: n.id }); await onUbah(); } catch (x) { onError(x); } }}>Yakin hapus data ini?</button>
+            : <button type="button" className="underline" onClick={() => { setYakin(true); setTimeout(() => setYakin(false), 4000); }}>Hapus</button>}
+        </p>
+      )}
       <p className="mt-3 text-base">{n.profil}</p>
       <h4 className="mb-2 mt-4 text-xl font-bold uppercase">Pesan &amp; Kesan Rekan Kerja ({n.pesan.length})</h4>
       <ul className="space-y-2">
@@ -86,12 +95,12 @@ export default function Pensiun() {
   return (
     <section className="mx-auto max-w-3xl">
       <h2 className="text-3xl font-bold uppercase">Perpisahan Karyawan Pensiun</h2>
-      <p className="mb-4 text-sm text-redup">Kenang-kenangan untuk rekan yang memasuki masa pensiun: profil singkat, serta pesan dan kesan dari rekan kerja.</p>
+      <p className="mb-4 text-sm text-redup">Kenang-kenangan untuk rekan yang memasuki masa pensiun: profil singkat, serta pesan dan kesan dari rekan kerja. Ditampilkan mulai 30 hari sebelum sampai 30 hari sesudah tanggal pensiun.</p>
       {me.is_admin && <FormTambah token={token} onUbah={muat} onError={galat} />}
       <div className="space-y-4">
         {list === null && <p className="text-redup">Memuat...</p>}
-        {list?.map((n) => <Kenangan key={n.id} n={n} token={token} onUbah={muat} onError={galat} />)}
-        {list?.length === 0 && <p className="kartu text-redup">Belum ada data pensiunan.</p>}
+        {list?.map((n) => <Kenangan key={n.id} n={n} token={token} admin={me.is_admin} onUbah={muat} onError={galat} />)}
+        {list?.length === 0 && <p className="kartu text-redup">Belum ada karyawan yang memasuki masa pensiun dalam periode ini. Halaman kenang-kenangan dibuka mulai 30 hari sebelum sampai 30 hari sesudah tanggal pensiun.</p>}
       </div>
     </section>
   );

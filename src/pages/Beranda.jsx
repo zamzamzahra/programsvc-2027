@@ -3,6 +3,7 @@ import { useAuth } from '../context/Auth.jsx';
 import { useInbox } from '../context/Inbox.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { rpc, isSesiHabis } from '../lib/api.js';
+import { DEPARTEMEN } from '../lib/programs.js';
 import { labelHitung, selisihHari, tglHari } from '../lib/util.js';
 import { NAMA_BULAN, NAMA_HARI, programBerikutnya, programHariIni, sapaan, sekarangWIB } from '../lib/hari.js';
 
@@ -14,11 +15,11 @@ export default function Beranda() {
   const [info, setInfo] = useState(null);
   const [jadwal, setJadwal] = useState([]);
   const [busy, setBusy] = useState('');
+  const [dept, setDept] = useState('');
+  const [errDept, setErrDept] = useState('');
   const now = sekarangWIB();
   const hariIni = programHariIni(now.hari);
   const berikut = programBerikutnya(now.hari);
-  const ikut = me.program_ids.includes(hariIni?.id);
-  const sudah = me.checkin_hari_ini.includes(hariIni?.id);
 
   useEffect(() => {
     Promise.all([rpc('ulang_tahun_bulan', { p_token: token }), rpc('beranda_data', { p_token: token }), rpc('jadwal_list', { p_token: token })])
@@ -26,10 +27,22 @@ export default function Beranda() {
       .catch((e) => { if (isSesiHabis(e)) sesiHabis(); });
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const jalan = async (kunci, fn, ok) => {
-    setBusy(kunci);
-    try { await fn(); await refresh(); if (ok) toast(ok); }
-    catch (e) { if (isSesiHabis(e)) sesiHabis(); else toast(e.message); }
+  const ikuti = async (j) => {
+    setBusy(j.id);
+    try {
+      const r = await rpc('toggle_ikut_event', { p_token: token, p_jadwal: j.id });
+      toast(r.joined ? `Kamu terdaftar di ${j.program}. Sampai jumpa!` : `Pendaftaran ${j.program} dibatalkan`);
+      const [d] = await Promise.all([rpc('jadwal_list', { p_token: token }), refresh()]);
+      setJadwal(d || []);
+    } catch (x) { if (isSesiHabis(x)) sesiHabis(); else toast(x.message); } finally { setBusy(''); }
+  };
+
+  const simpanDept = async (e) => {
+    e.preventDefault();
+    if (!dept) return setErrDept('Pilih departemenmu dulu ya.');
+    setBusy('d'); setErrDept('');
+    try { await rpc('ubah_departemen', { p_token: token, p_dept: dept }); await refresh(); toast('Departemen tersimpan'); }
+    catch (x) { if (isSesiHabis(x)) sesiHabis(); else setErrDept(x.message); }
     finally { setBusy(''); }
   };
 
@@ -46,6 +59,20 @@ export default function Beranda() {
         {belumDibaca > 0 && <a href="#ucapan" className="mt-3 inline-block rounded-md bg-utama px-3 py-1.5 text-sm font-semibold text-sekunder">🎂 {belumDibaca} ucapan baru untukmu</a>}
       </div>
 
+      {me.departemen === '-' && (
+        <form onSubmit={simpanDept} className="kartu flex flex-wrap items-end gap-2 border-2 border-utama" noValidate>
+          <div className="min-w-[12rem] flex-1">
+            <label className="label" htmlFor="bd">Lengkapi departemenmu</label>
+            <select id="bd" className="field" value={dept} onChange={(e) => setDept(e.target.value)}>
+              <option value="">Pilih departemen</option>
+              {DEPARTEMEN.map((d) => <option key={d}>{d}</option>)}
+            </select>
+            {errDept && <p role="alert" className="mt-1 text-sm text-red-700">{errDept}</p>}
+          </div>
+          <button className="btn" disabled={busy === 'd'}>Simpan</button>
+        </form>
+      )}
+
       {yangHariIni.length > 0 && (
         <p className="rounded-md bg-utama p-3 font-semibold">🎂 Hari ini berulang tahun: {yangHariIni.map((u) => u.saya ? 'kamu' : u.nama).join(', ')}. <a className="underline" href="#ulangtahun">Kirim ucapan</a></p>
       )}
@@ -58,10 +85,7 @@ export default function Beranda() {
               <h3 className="text-3xl font-bold">{hariIni.nama} <span className="text-lg font-medium text-aksen">{hariIni.ext}</span></h3>
               <p className="text-sm font-medium">🕐 {hariIni.waktu}</p>
               <p className="mt-2 text-sm text-redup">{hariIni.desk}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" className={`btn ${ikut ? 'btn-ok' : ''}`} disabled={busy === 'i'} onClick={() => jalan('i', () => rpc('toggle_ikut', { p_token: token, p_program: hariIni.id }), ikut ? 'Pendaftaran dibatalkan' : `Kamu terdaftar di ${hariIni.nama}`)}>{ikut ? 'Terdaftar ✓' : 'Ikuti'}</button>
-                <button type="button" className="btn btn-garis" disabled={sudah || busy === 'c'} onClick={() => jalan('c', () => rpc('checkin', { p_token: token, p_program: hariIni.id }), `Check-in ${hariIni.nama} tercatat`)}>{sudah ? 'Sudah check-in ✓' : 'Check-in hari ini'}</button>
-              </div>
+              <a href="#program" className="mt-3 inline-block text-sm font-semibold underline">Lihat semua program</a>
             </>
           ) : (
             <>
@@ -91,7 +115,10 @@ export default function Beranda() {
             {mendatang.map((j) => (
               <li key={j.id} className="flex items-center justify-between gap-2 rounded-md border-2 border-garis px-3 py-2 text-sm">
                 <span className="min-w-0"><b>{j.program}</b><br /><span className="text-redup">{tglHari(j.tanggal)}</span></span>
-                <span className="shrink-0 rounded bg-utama px-2 py-0.5 text-xs font-semibold">{labelHitung(j.tanggal)}</span>
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="rounded bg-utama px-2 py-0.5 text-xs font-semibold">{labelHitung(j.tanggal)}</span>
+                  <button type="button" className={`btn px-3 py-1 ${j.saya_ikut ? 'btn-ok' : ''}`} disabled={busy === j.id} onClick={() => ikuti(j)}>{j.saya_ikut ? 'Terdaftar ✓' : 'Ikuti'}</button>
+                </span>
               </li>
             ))}
           </ul>
@@ -109,7 +136,7 @@ export default function Beranda() {
           </div>
           <div className="kartu"><p className="judul text-4xl font-bold">{ultah.length}</p><p className="text-sm text-redup">Rekan berulang tahun bulan ini</p></div>
           <div className="kartu"><p className="judul text-4xl font-bold">{info ? info.cerita_bulan_ini : '·'}</p><p className="text-sm text-redup">Cerita dibagikan bulan ini</p></div>
-          <div className="kartu"><p className="judul text-4xl font-bold">{info ? info.checkin_saya_bulan_ini : '·'}</p><p className="text-sm text-redup">Check-in kamu bulan ini</p></div>
+          <div className="kartu"><p className="judul text-4xl font-bold">{info ? info.event_saya_mendatang : '·'}</p><p className="text-sm text-redup">Event mendatang yang kamu ikuti</p></div>
         </div>
         {info?.cerita_teratas && (
           <a href="#cerita" className="kartu mt-3 block hover:bg-black/5">

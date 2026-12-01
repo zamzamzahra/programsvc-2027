@@ -41,6 +41,14 @@ export function AuthProvider({ children }) {
     await muatProfil(r.token);
   };
 
+  const daftar = async (nama, tglISO) => {
+    const r = await rpc('daftar_karyawan', { p_nama: nama, p_tgl: tglISO });
+    if (!r?.ok) throw new Error(r?.pesan || 'Pendaftaran gagal. Coba lagi.');
+    tokenStore.set(r.token);
+    setToken(r.token);
+    await muatProfil(r.token);
+  };
+
   const keluar = async () => {
     const t = token;
     keluarLokal();
@@ -50,7 +58,7 @@ export function AuthProvider({ children }) {
   const refresh = useCallback(() => (token ? muatProfil(token) : Promise.resolve()), [token, muatProfil]);
 
   return (
-    <Ctx.Provider value={{ token, me, status, masuk, keluar, refresh, sesiHabis: keluarLokal }}>
+    <Ctx.Provider value={{ token, me, status, masuk, daftar, keluar, refresh, sesiHabis: keluarLokal }}>
       {children}
     </Ctx.Provider>
   );

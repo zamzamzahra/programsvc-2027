@@ -3,10 +3,11 @@ import { useAuth } from '../context/Auth.jsx';
 import { rpc, isSesiHabis } from '../lib/api.js';
 import { DEPARTEMEN, PROGRAM_HARIAN } from '../lib/programs.js';
 import { buatCSV, unduhCSV } from '../lib/csv.js';
-import { ddmm, tambahHari, tglSaja } from '../lib/util.js';
+import { ddmm, tambahHari, tglPendek, tglSaja } from '../lib/util.js';
 import { PROGRAMS } from '../lib/programs.js';
 import AdminJadwal from '../components/AdminJadwal.jsx';
 import AdminKaryawan from '../components/AdminKaryawan.jsx';
+import AdminLaporan from '../components/AdminLaporan.jsx';
 
 const DATASET = [
   {
@@ -30,12 +31,12 @@ const DATASET = [
     kolom: [['departemen', 'Departemen'], ['jumlah_karyawan', 'Jumlah karyawan'], ['jumlah_pendaftaran', 'Jumlah pendaftaran program']],
   },
   {
-    id: 'peserta_nama', judul: 'Daftar nama peserta per program',
-    kolom: [['program', 'Program'], ['kategori', 'Kategori'], ['nama', 'Nama karyawan'], ['departemen', 'Departemen']],
+    id: 'peserta_nama', judul: 'Daftar nama peserta per event',
+    kolom: [['program', 'Program'], ['kategori', 'Kategori'], ['tanggal', 'Tanggal event'], ['nama', 'Nama karyawan'], ['departemen', 'Departemen']],
   },
   {
-    id: 'ide', judul: 'Ide & Feedback masuk (anonim)',
-    kolom: [['kode', 'Kode'], ['tanggal', 'Tanggal'], ['status', 'Status'], ['isi', 'Isi']],
+    id: 'ide', judul: 'Ide & Feedback masuk',
+    kolom: [['kode', 'Kode'], ['tanggal', 'Tanggal'], ['program', 'Program'], ['pengirim', 'Pengirim'], ['departemen', 'Departemen pengirim'], ['status', 'Status'], ['isi', 'Isi']],
   },
   {
     id: 'kpi', judul: 'Ringkasan (KPI)',
@@ -103,8 +104,8 @@ export default function Admin() {
       rincian_program: d.rincian_program.map((r) => ({ minggu_mulai: r.minggu, departemen: r.departemen, program: r.program, total_checkin: r.total_checkin, karyawan_aktif: r.karyawan_aktif }))
         .sort((a, b) => a.minggu_mulai.localeCompare(b.minggu_mulai) || a.departemen.localeCompare(b.departemen)),
       peserta_program: d.peserta_program,
-      peserta_nama: peserta.map((x) => ({ program: x.program, kategori: x.kategori, nama: x.nama, departemen: x.departemen })),
-      ide: ide.map((x) => ({ kode: x.kode, tanggal: String(x.created_at).slice(0, 10), status: x.status, isi: x.isi })),
+      peserta_nama: peserta.map((x) => ({ program: x.program, kategori: x.kategori, tanggal: String(x.tanggal).slice(0, 10), nama: x.nama, departemen: x.departemen })),
+      ide: ide.map((x) => ({ kode: x.kode, tanggal: String(x.created_at).slice(0, 10), program: x.program || 'Tanpa program', pengirim: x.pengirim_nama || 'Anonim', departemen: x.pengirim_dept || '-', status: x.status, isi: x.isi })),
       peserta_departemen: DEPARTEMEN.map((dep) => d.peserta_departemen.find((x) => x.departemen === dep) || { departemen: dep, jumlah_karyawan: 0, jumlah_pendaftaran: 0 }),
       kpi: [
         { indikator: 'Total karyawan terdaftar', nilai: d.kpi.total_karyawan },
@@ -164,7 +165,7 @@ export default function Admin() {
       </div>
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Bagian dashboard">
-        {[['partisipasi', 'Partisipasi Daily'], ['peserta', 'Nama Peserta'], ['ide', `Ide & Feedback (${ide.length})`], ['jadwal', 'Jadwal Event'], ['karyawan', 'Data Karyawan'], ['unduh', 'Unduh CSV']].map(([k, l]) => (
+        {[['partisipasi', 'Partisipasi Daily'], ['peserta', 'Nama Peserta'], ['ide', `Ide & Feedback (${ide.length})`], ['jadwal', 'Jadwal Event'], ['karyawan', 'Data Karyawan'], ['laporan', 'Laporan Kustom'], ['unduh', 'Unduh CSV']].map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={sub === k} className="chip" aria-pressed={sub === k} onClick={() => setSub(k)}>{l}</button>
         ))}
       </div>
@@ -276,6 +277,7 @@ export default function Admin() {
 
       {sub === 'jadwal' && <AdminJadwal />}
       {sub === 'karyawan' && <AdminKaryawan />}
+      {sub === 'laporan' && <AdminLaporan />}
 
       {sub === 'peserta' && (() => {
         const prog = PROGRAMS.find((x) => x.id === progPilih);
@@ -283,7 +285,7 @@ export default function Admin() {
         const total = peserta.filter((x) => x.program_id === progPilih).length;
         return (
           <div className="kartu">
-            <h3 className="mb-2 text-2xl font-bold uppercase">Nama karyawan yang mengikuti program</h3>
+            <h3 className="mb-2 text-2xl font-bold uppercase">Nama karyawan yang mengikuti event</h3>
             <div className="mb-3 flex flex-wrap gap-2">
               <select className="field w-auto" value={progPilih} onChange={(e) => setProgPilih(e.target.value)} aria-label="Pilih program">
                 {PROGRAMS.map((x) => <option key={x.id} value={x.id}>{x.nama} ({d.peserta_program.find((y) => y.program_id === x.id)?.jumlah_peserta ?? 0})</option>)}
@@ -293,10 +295,10 @@ export default function Admin() {
             <p className="mb-2 text-sm text-redup">{prog?.nama}: {total} peserta terdaftar{baris.length !== total ? `, ${baris.length} cocok dengan pencarian` : ''}.</p>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[320px] border-collapse text-sm">
-                <thead><tr><th className="p-2 text-left">#</th><th className="p-2 text-left">Nama</th><th className="p-2 text-left">Departemen</th></tr></thead>
+                <thead><tr><th className="p-2 text-left">#</th><th className="p-2 text-left">Tanggal event</th><th className="p-2 text-left">Nama</th><th className="p-2 text-left">Departemen</th></tr></thead>
                 <tbody>
-                  {baris.map((x, i) => <tr key={x.nama + i} className="border-t border-garis"><td className="p-2 tabular-nums">{i + 1}</td><td className="p-2 font-semibold">{x.nama}</td><td className="p-2">{x.departemen}</td></tr>)}
-                  {!baris.length && <tr><td colSpan="3" className="p-3 text-redup">Belum ada peserta.</td></tr>}
+                  {baris.map((x, i) => <tr key={x.nama + i} className="border-t border-garis"><td className="p-2 tabular-nums">{i + 1}</td><td className="p-2 whitespace-nowrap">{tglPendek(String(x.tanggal).slice(0, 10))}</td><td className="p-2 font-semibold">{x.nama}</td><td className="p-2">{x.departemen}</td></tr>)}
+                  {!baris.length && <tr><td colSpan="4" className="p-3 text-redup">Belum ada peserta.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -317,7 +319,7 @@ export default function Admin() {
             {ide.filter((x) => !statusF || x.status === statusF).map((x) => (
               <li key={x.kode} className="rounded-md border-2 border-garis p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span><b className="tracking-wider">{x.kode}</b> <span className="text-xs text-redup">· {tglSaja(x.created_at)}</span></span>
+                  <span><b className="tracking-wider">{x.kode}</b> <span className="text-xs text-redup">· {tglSaja(x.created_at)} · {x.program || 'Tanpa program'} · {x.pengirim_nama ? `${x.pengirim_nama}${x.pengirim_dept ? `, ${x.pengirim_dept}` : ''}` : 'Anonim'}</span></span>
                   <select className="field w-auto py-1 text-sm" value={x.status} onChange={(e) => ubahStatus(x.kode, e.target.value)} aria-label={`Status ${x.kode}`}>
                     {['Baru', 'Dibaca', 'Ditindaklanjuti', 'Selesai'].map((s) => <option key={s}>{s}</option>)}
                   </select>

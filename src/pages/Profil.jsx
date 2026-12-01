@@ -16,7 +16,7 @@ export default function Profil() {
         <div className="min-w-0 flex-1">
           <h2 className="break-words text-3xl font-bold leading-tight">{me.nama}</h2>
           <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-sm">
-            <dt className="text-redup">Departemen</dt><dd className="font-semibold">{me.departemen}</dd>
+            <dt className="text-redup">Departemen</dt><dd className="font-semibold">{me.departemen === '-' ? 'Belum diisi (lengkapi di Beranda)' : me.departemen}</dd>
             <dt className="text-redup">Tanggal Lahir</dt><dd className="font-semibold">{tanggalID(me.tanggal_lahir)} ({ddmm(me.tanggal_lahir)})</dd>
             {me.is_admin && (<><dt className="text-redup">Peran</dt><dd className="font-semibold">Admin</dd></>)}
           </dl>
@@ -28,17 +28,17 @@ export default function Profil() {
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <div className="kartu"><p className="judul text-5xl font-bold">{me.jumlah_program}</p><p className="text-sm text-redup">Program yang diikuti (dari {PROGRAMS.length})</p></div>
-        <div className="kartu"><p className="judul text-5xl font-bold">{me.checkin_hari_ini.length}</p><p className="text-sm text-redup">Check-in hari ini</p></div>
+        <div className="kartu"><p className="judul text-5xl font-bold">{me.jumlah_event}</p><p className="text-sm text-redup">Event yang diikuti</p></div>
         <div className="kartu"><p className="judul text-5xl font-bold">{belumDibaca}</p><p className="text-sm text-redup">Ucapan belum dibaca</p></div>
       </div>
 
       <div className="kartu mt-4">
-        <h3 className="mb-2 text-2xl font-bold uppercase">Program yang kamu ikuti</h3>
+        <h3 className="mb-2 text-2xl font-bold uppercase">Program dari event yang kamu ikuti</h3>
         {me.program_ids.length ? (
           <ul className="flex flex-wrap gap-2">
             {me.program_ids.map((id) => <li key={id} className="rounded-full border-2 border-sekunder px-3 py-1 text-sm font-medium">{BY_ID[id]?.nama || id}</li>)}
           </ul>
-        ) : <p className="text-sm text-redup">Belum mengikuti program. Buka menu Program lalu tekan "Ikuti".</p>}
+        ) : <p className="text-sm text-redup">Belum mengikuti event. Buka Jadwal Event lalu tekan "Ikuti".</p>}
       </div>
     </section>
   );

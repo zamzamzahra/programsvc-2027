@@ -16,6 +16,7 @@ function Kartu({ c, token, me, onUbah, onError }) {
   const [k, setK] = useState('');
   const [buka, setBuka] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [yakin, setYakin] = useState('');
   const jalan = async (fn) => {
     setBusy(true);
     try { await fn(); await onUbah(); } catch (e) { onError(e); } finally { setBusy(false); }
@@ -38,14 +39,24 @@ function Kartu({ c, token, me, onUbah, onError }) {
         </button>
         <button type="button" className="btn btn-garis px-3 py-1" onClick={() => setBuka(!buka)}>💬 {c.komentar.length}</button>
         {(c.milik_saya || me.is_admin) && (
-          <button type="button" className="ml-auto text-xs text-redup underline" disabled={busy}
-            onClick={() => jalan(() => rpc('cerita_hapus', { p_token: token, p_cerita: c.id }))}>Hapus</button>
+          yakin === c.id
+            ? <button type="button" className="ml-auto text-sm font-semibold text-red-700 underline" disabled={busy}
+                onClick={() => jalan(() => rpc('cerita_hapus', { p_token: token, p_cerita: c.id }))}>Yakin hapus cerita?</button>
+            : <button type="button" className="ml-auto text-sm text-redup underline" onClick={() => { setYakin(c.id); setTimeout(() => setYakin((v) => (v === c.id ? '' : v)), 4000); }}>{me.is_admin && !c.milik_saya ? 'Hapus (admin)' : 'Hapus'}</button>
         )}
       </div>
       {buka && (
         <div className="mt-3 space-y-2 border-t border-garis pt-3">
           {c.komentar.map((m) => (
-            <p key={m.id} className="rounded-md bg-black/5 px-3 py-2 text-sm"><b>{m.nama}</b> <span className="text-xs text-redup">· {tglWaktuID(m.created_at)}</span><br />{m.isi}</p>
+            <p key={m.id} className="rounded-md bg-black/5 px-3 py-2 text-sm">
+              <b>{m.nama}</b> <span className="text-xs text-redup">· {tglWaktuID(m.created_at)}</span>
+              {(m.milik_saya || me.is_admin) && (
+                yakin === m.id
+                  ? <button type="button" className="float-right text-xs font-semibold text-red-700 underline" disabled={busy} onClick={() => jalan(() => rpc('komentar_hapus', { p_token: token, p_komentar: m.id }))}>Yakin hapus?</button>
+                  : <button type="button" className="float-right text-xs text-redup underline" onClick={() => { setYakin(m.id); setTimeout(() => setYakin((v) => (v === m.id ? '' : v)), 4000); }}>Hapus</button>
+              )}
+              <br />{m.isi}
+            </p>
           ))}
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!k.trim()) return; jalan(async () => { await rpc('cerita_komentar_tambah', { p_token: token, p_cerita: c.id, p_isi: k }); setK(''); }); }}>
             <input className="field py-1.5 text-sm" placeholder="Tulis komentar" maxLength={300} value={k} onChange={(e) => setK(e.target.value)} aria-label="Komentar" />
