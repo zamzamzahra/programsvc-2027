@@ -2,8 +2,8 @@
 -- Data contoh (dummy) agar aplikasi langsung bisa diuji.
 -- Jalankan SETELAH 01_schema.sql. Aman dijalankan ulang.
 -- Cara masuk untuk uji coba (Nama + Tanggal Lahir):
---   Admin     : Admin Harmonisasi        01/01/2026
---   Karyawan  : Zamzam Kholidatuzzahra   18/05/2001
+--   Admin     : Admin Harmonisasi        01/01/1990
+--   Karyawan  : Budi Santoso             15/03/1992
 --                Siti Rahmawati          22/07/1995
 --                Andi Pratama            10/11/1990
 -- =====================================================================
@@ -30,8 +30,8 @@ insert into public.program (id, nama, kategori) values
 on conflict (id) do update set nama = excluded.nama, kategori = excluded.kategori;
 
 insert into public.karyawan (nama, departemen, tanggal_lahir, is_admin) values
-  ('Admin Harmonisasi', 'PSD1',      date '2026-01-01', true),
-  ('Zamzam Kholidatuzzahra','PSD4',  date '2001-05-18', false),
+  ('Admin Harmonisasi', 'PSD1',      date '1990-01-01', true),
+  ('Budi Santoso',      'PSD1',      date '1992-03-15', false),
   ('Siti Rahmawati',    'CSSD',      date '1995-07-22', false),
   ('Andi Pratama',      'FWSD',      date '1990-11-10', false),
   ('Dewi Lestari',      'PSD2',      date '1993-05-05', false),
@@ -84,10 +84,3 @@ select a.id, b.id, 'Happy birthday, Bud! Panjang umur dan makin semangat bareng 
 from public.karyawan a, public.karyawan b
 where a.nama = 'Andi Pratama' and b.nama = 'Budi Santoso'
   and not exists (select 1 from public.ucapan_ultah u where u.pengirim_id = a.id and u.penerima_id = b.id);
-
-
-
-
-
-
-
