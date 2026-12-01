@@ -59,3 +59,12 @@ Foto cerita disimpan sebagai teks kecil di database (cukup untuk prototipe). Unt
 - **Jadwal Event:** tiap program non-Daily dapat memiliki banyak tanggal. Tambah, ubah, hapus dari Dashboard Admin > Jadwal Event. Tanggal tampil di Beranda (event berikutnya, event bulan ini), kartu Program, dan halaman Jadwal. Program Daily otomatis Senin sampai Jumat.
 - **Data Karyawan:** unggah CSV (kolom `nama, departemen, tanggal_lahir, is_admin`; tanggal YYYY-MM-DD atau DD/MM/YYYY; pemisah koma atau titik koma). Ada pratinjau dan validasi, mode lewati/perbarui, daftar karyawan, hapus, dan tombol "Hapus semua data contoh".
 - Urutan aman saat go-live: impor karyawan asli (termasuk admin asli), keluar, masuk sebagai admin asli, lalu hapus data contoh.
+
+## Tahap 4: Daftar, Ide anonim opsional, Laporan Kustom
+- Jalankan `supabase/07_ide_laporan_daftar.sql` di SQL Editor (setelah 01 sampai 06).
+- Login/Daftar: karyawan yang belum punya akun mendaftar dengan nama lengkap + tanggal lahir; departemen diisi sekali setelah masuk.
+- Ide & Feedback: program opsional; anonim atau "Sertakan nama saya" (nama dan departemen diambil dari akun).
+- Check-in dan "Ikuti" di program dihapus; tombol Ikuti hanya ada di event mendatang pada Jadwal Event.
+- Perpisahan Pensiun tampil untuk karyawan hanya pada H-30 sampai H+30; admin melihat semua dan dapat menghapus.
+- Admin dapat menghapus cerita dan komentar.
+- Dashboard Admin > Laporan Kustom: pilih data, rentang, filter, kolom atau pengelompokan, unduh CSV, simpan sebagai kotak di Dashboard Saya.
